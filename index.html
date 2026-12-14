@@ -115,7 +115,7 @@ header p{margin:6px 0 0}
  <h2>Cardápio</h2>
  <div class="tabs" id="tb"></div>
  <div class="list" id="ls"></div>
- <p class="small">Medidas de referência aproximadas: lata de 350 ml com 6,6 × 12,2 cm, garfo de mesa com 19 cm e celular com 15 × 7 cm. Cardápio de demonstração. No celular, toque em "Ver na sua mesa" para ver o prato em tamanho real pela câmera.</p>
+ <p class="small">Medidas de referência aproximadas: lata de 350 ml com 6,6 × 12,2 cm, garfo de mesa com 19 cm e celular com 15 × 7 cm. Fotos das pizzas: Pexels (uso livre). Cardápio de demonstração. No celular, toque em "Ver na sua mesa" para ver o prato em tamanho real pela câmera.</p>
 </section>
 
 <style>
@@ -166,7 +166,9 @@ function spotsR(seed,n,x0,y0,x1,y1,md){const r=rng(seed),o=[];let k=0;while(o.le
 const rot=(t,x,y,m)=>`transform="rotate(${Math.round(t*m)} ${P(x)} ${P(y)})"`;
 let uid=0;
 
+const PH={calabresa:'fotos/calabresa.jpg',tomate:'fotos/tomate.jpg',carne:'fotos/carne.jpg'};
 function pizza(v){
+ if(PH[v]){const id='pc'+(++uid);return `<circle cx=".04" cy=".05" r="1" fill="var(--sh)"/><clipPath id="${id}"><circle r="1"/></clipPath><image href="${PH[v]}" x="-1" y="-1" width="2" height="2" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"/>`}
  let s='<circle cx=".04" cy=".05" r="1" fill="var(--sh)"/><circle r="1" fill="url(#gC)"/><circle r=".87" fill="#b8321c"/>';
  s+=`<circle r=".83" fill="${v=='frango'?'#f3e1a6':'#f1c95e'}"/>`;
  s+=spots(7,16,.7,.18).map(([x,y,t])=>`<ellipse cx="${P(x)}" cy="${P(y)}" rx="${P(.1+t*.08)}" ry="${P(.07+t*.05)}" fill="#fbe7a6" opacity=".7"/>`).join('');
@@ -231,9 +233,9 @@ const PZ=(a,b,c,d)=>[{t:'Broto',d:25,p:a,f:4,sv:'1 pessoa'},{t:'Média',d:30,p:b
 const MX=(a,b,c)=>[{t:'P',w:15,h:11,q:500,p:a,sv:'1 pessoa'},{t:'M',w:18,h:13,q:750,p:b,sv:'1 com fome'},{t:'G',w:21,h:15,q:1000,p:c,sv:'2 pessoas'}];
 const PO=(a,b)=>[{t:'Meia',w:16,h:12,q:300,p:a,sv:'até 2 pessoas'},{t:'Inteira',w:22,h:16,q:600,p:b,sv:'3 a 4 pessoas'}];
 const ITEMS=[
- {id:'calabresa',c:'Pizzas',k:'pizza',v:'calabresa',n:'Pizza calabresa',d:'Calabresa fatiada, cebola, mussarela e orégano.',s:PZ(39.9,52.9,64.9,76.9)},
- {id:'margherita',c:'Pizzas',k:'pizza',v:'margherita',n:'Pizza margherita',d:'Molho de tomate, mussarela, tomate e manjericão.',s:PZ(37.9,49.9,61.9,72.9)},
- {id:'frango',c:'Pizzas',k:'pizza',v:'frango',n:'Frango com catupiry',d:'Frango desfiado, catupiry e mussarela.',s:PZ(41.9,54.9,67.9,79.9)},
+ {id:'calabresa',c:'Pizzas',k:'pizza',v:'calabresa',n:'Pizza calabresa',d:'Calabresa, cebola, mussarela e orégano.',s:PZ(39.9,52.9,64.9,76.9)},
+ {id:'tomate',c:'Pizzas',k:'pizza',v:'tomate',n:'Meio a meio da casa',d:'Metade tomate, cebola e presunto; metade carne moída e cebola.',s:PZ(37.9,49.9,61.9,72.9)},
+ {id:'carne',c:'Pizzas',k:'pizza',v:'carne',n:'Carne com azeitonas',d:'Carne, linguiça, azeitonas pretas e mussarela.',s:PZ(41.9,54.9,67.9,79.9)},
  {id:'mbife',c:'Pratos',k:'marmita',v:'bife',n:'Marmitex de bife',d:'Arroz, feijão, bife acebolado e salada.',s:MX(18.9,23.9,29.9)},
  {id:'mfrango',c:'Pratos',k:'marmita',v:'frango',n:'Marmitex de frango',d:'Arroz, feijão, filé de frango grelhado e salada.',s:MX(17.9,22.9,28.9)},
  {id:'batata',c:'Porções',k:'porcao',v:'batata',n:'Batata frita',d:'Batata palito sequinha, com sal.',s:PO(22.9,36.9)},
@@ -279,7 +281,7 @@ function render(){
 function paint(){
  const s=cur.s[si],[w,h]=dims(s),{v,cx,cy,base,fs,fw}=L,px=fs/14;
  $('fg').style.transform=v=='top'?`translate(${P(cx)}px,${P(cy)}px) scale(${P(w/2)},${P(h/2)})`:`translate(${P(cx)}px,${P(base)}px) scale(${P(w)},${P(h)})`;
- $('sl').innerHTML=cur.k=='pizza'?Array.from({length:s.f},(_,i)=>{const a=i/s.f*6.2832+.3;return `<line x2="${P(Math.cos(a)*.97)}" y2="${P(Math.sin(a)*.97)}"/>`}).join(''):'';
+ $('sl').innerHTML=cur.k=='pizza'&&!PH[cur.v]?Array.from({length:s.f},(_,i)=>{const a=i/s.f*6.2832+.3;return `<line x2="${P(Math.cos(a)*.97)}" y2="${P(Math.sin(a)*.97)}"/>`}).join(''):'';
  const gh=$('gh');
  gh.setAttribute('stroke-width',P(1.4*px));gh.setAttribute('stroke-dasharray',`${P(5*px)} ${P(4*px)}`);
  gh.innerHTML=cur.s.map((o,i)=>{if(i==si)return '';const [a,b]=dims(o);
@@ -362,7 +364,7 @@ function tex(draw){
 function box(w,h,d,m,x,y,z){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x||0,y||0,z||0);return o}
 function food3(it){
  const g=new T.Group(),dr=KIND[it.k].draw(it.v),r=rng(5);
- if(it.k=='pizza'){const sd=MT(0xc98a45,{roughness:.9});g.add(Object.assign(new T.Mesh(new T.CylinderGeometry(.5,.485,1.6,64),[sd,MT(0xffffff,{map:tex(dr),roughness:.8}),sd]),{}));g.children[0].position.y=.8}
+ if(it.k=='pizza'){const sd=MT(0xc98a45,{roughness:.9});g.add(Object.assign(new T.Mesh(new T.CylinderGeometry(.5,.485,1.6,64),[sd,MT(0xffffff,{map:PH[it.v]?Object.assign(new T.TextureLoader().load(PH[it.v]),{encoding:T.sRGBEncoding}):tex(dr),roughness:.8}),sd]),{}));g.children[0].position.y=.8}
  else if(it.k=='marmita'){const sd=MT(0xc9cdd2,{metalness:.55,roughness:.35}),m=box(1,4.5,1,[sd,sd,MT(0xffffff,{map:tex(dr),roughness:.75}),sd,sd,sd],0,2.25);g.add(m)}
  else if(it.k=='porcao'){const ma=it.v=='mandioca',sd=MT(0xb57f48,{roughness:.9});g.add(box(1,5,1,[sd,sd,MT(0xffffff,{map:tex(dr)}),sd,sd,sd],0,2.5));
   const fm=MT(ma?0xf1dcaa:0xf3bf48,{roughness:.6});
