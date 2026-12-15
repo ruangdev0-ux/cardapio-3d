@@ -10,14 +10,15 @@ export function rng(a) {
 // base: tamanho em que o modelo 3D foi feito (o resto é escala)
 export const KIND = {
   pizza: { view: 'top', sh: 'round', refs: ['garfo', 'lata', 'cel'], w: 'pizza' },
-  burger: { view: 'side', refs: ['lata', 'cel'], w: 'carne', base: [12, 8.5] },
+  burger: { view: 'side', refs: ['lata', 'cel'], w: 'carne' },
   sushi: { view: 'top', refs: ['lata', 'garfo', 'cel'], w: 'peças' },
   marmita: { view: 'top', sh: 'rect', refs: ['garfo', 'lata', 'cel'], w: 'comida' },
   porcao: { view: 'top', sh: 'round', refs: ['lata', 'garfo', 'cel'], w: 'batata' },
   acai: { view: 'side', refs: ['lata', 'cel'], w: 'açaí', base: [9, 11] }
 };
 const PZ = (a, b, c, d) => [{ t: 'Broto', d: 25, p: a, f: 4, sv: '1 pessoa' }, { t: 'Média', d: 30, p: b, f: 6, sv: '2 pessoas' }, { t: 'Grande', d: 35, p: c, f: 8, sv: '3 pessoas' }, { t: 'Família', d: 40, p: d, f: 12, sv: '4 a 5 pessoas' }];
-const BG = (a, b, c) => [{ t: 'Simples', w: 10, h: 7, q: 90, p: a }, { t: 'Médio', w: 12, h: 8.5, q: 150, p: b }, { t: 'Duplo', w: 12, h: 11, q: 300, p: c }];
+// hambúrguer: a altura sai da proporção da própria foto (largura do pão × altura)
+const BG = (ar, ws, ps) => ws.map((w, i) => ({ t: ['P', 'M', 'G'][i], w, h: +(w * ar).toFixed(1), q: [120, 150, 180][i], p: ps[i] }));
 const MX = (a, b, c) => [{ t: 'P', w: 15, h: 11, q: 500, p: a, sv: '1 pessoa' }, { t: 'M', w: 18, h: 13, q: 750, p: b, sv: '1 com fome' }, { t: 'G', w: 21, h: 15, q: 1000, p: c, sv: '2 pessoas' }];
 const PO = (a, b) => [{ t: 'Meia', d: 16, q: 300, p: a, sv: 'até 2 pessoas' }, { t: 'Inteira', d: 22, q: 600, p: b, sv: '3 a 4 pessoas' }];
 
@@ -25,8 +26,8 @@ export const ITEMS = [
   { id: 'calabresa', c: 'Pizzas', k: 'pizza', f: 'fotos/calabresa.jpg', n: 'Pizza calabresa', d: 'Calabresa, cebola, mussarela e orégano.', s: PZ(39.9, 52.9, 64.9, 76.9) },
   { id: 'tomate', c: 'Pizzas', k: 'pizza', f: 'fotos/tomate.jpg', n: 'Meio a meio da casa', d: 'Metade tomate, cebola e presunto; metade carne moída e cebola.', s: PZ(37.9, 49.9, 61.9, 72.9) },
   { id: 'carne', c: 'Pizzas', k: 'pizza', f: 'fotos/carne.jpg', n: 'Carne com azeitonas', d: 'Carne, linguiça, azeitonas pretas e mussarela.', s: PZ(41.9, 54.9, 67.9, 79.9) },
-  { id: 'classico', c: 'Hambúrgueres', k: 'burger', v: 'gergelim', f: 'fotos/hamburguer-classico.jpg', n: 'Clássico da casa', d: 'Blend bovino, queijo, alface, tomate e pão com gergelim.', s: BG(22.9, 29.9, 39.9) },
-  { id: 'cheddar', c: 'Hambúrgueres', k: 'burger', v: 'brioche', f: 'fotos/hamburguer-cheddar.jpg', n: 'Cheddar e bacon', d: 'Blend bovino, bacon, molho de cheddar e alface no pão brioche.', s: BG(25.9, 32.9, 43.9) },
+  { id: 'classico', c: 'Hambúrgueres', k: 'burger', f: 'fotos/hamburguer-classico.jpg', cut: { src: 'fotos/hamburguer-classico-recorte.png', w: 565, h: 558, bun: 434, cx: 295 }, n: 'Completo da casa', d: 'Blend bovino, bacon, queijo, cebola roxa, tomate e alface no pão brioche.', s: BG(558 / 434, [9, 10, 11], [26.9, 31.9, 36.9]) },
+  { id: 'cheddar', c: 'Hambúrgueres', k: 'burger', f: 'fotos/hamburguer-cheddar.jpg', cut: { src: 'fotos/hamburguer-cheddar-recorte.png', w: 599, h: 441, bun: 466, cx: 290 }, n: 'Cheddar e bacon', d: 'Blend bovino, bacon, molho de cheddar e alface no pão brioche.', s: BG(441 / 466, [10, 11, 12], [24.9, 29.9, 34.9]) },
   { id: 'combinado', c: 'Sushi', k: 'sushi', sh: 'rect', f: 'fotos/sushi-combinado.jpg', n: 'Combinado salmão', d: 'Sashimi e niguiri de salmão, uramaki, hot roll e califórnia.', s: [{ t: '12 peças', w: 16, h: 9, q: 12, p: 44.9, sv: '1 pessoa' }, { t: '20 peças', w: 21, h: 12, q: 20, p: 64.9, sv: '2 pessoas' }, { t: '30 peças', w: 26, h: 15, q: 30, p: 89.9, sv: '3 pessoas' }] },
   { id: 'especial', c: 'Sushi', k: 'sushi', sh: 'round', f: 'fotos/sushi-barca.jpg', n: 'Barca especial', d: 'Sashimis de salmão, atum e peixe branco, com niguiris e uramakis variados.', s: [{ t: '40 peças', d: 30, q: 40, p: 119.9, sv: '2 a 3 pessoas' }, { t: '60 peças', d: 36, q: 60, p: 164.9, sv: '4 pessoas' }] },
   { id: 'mista', c: 'Marmitex', k: 'marmita', f: 'fotos/marmitex-mista.jpg', n: 'Marmitex mista', d: 'Arroz com feijão, linguiça, carne, frango grelhado e milho.', s: MX(21.9, 26.9, 32.9) },
@@ -45,6 +46,7 @@ export const defIdx = it => Math.min(it.s.length - 1, Math.floor(it.s.length / 2
 export function scl(it, s) {
   const [w, h] = dims(s), b = KIND[it.k].base;
   if (KIND[it.k].view == 'top') return [w, 1, h];
+  if (it.k == 'burger') return [w, w, w]; // foto em pé: escala uniforme (a altura vem da proporção da foto)
   return b ? [w / b[0], h / b[1], w / b[0]] : [w, h, w];
 }
 export function sizeLabel(it, s) {

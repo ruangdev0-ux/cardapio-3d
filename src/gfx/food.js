@@ -237,118 +237,6 @@ function acai(it) {
   return g;
 }
 
-// ---------- hambúrguer em camadas (cm, tamanho Médio: Ø 12 × 8,5) ----------
-function bunTex(kind, brioche) {
-  return once('bun' + kind + brioche, () => {
-    const top = brioche ? [hex(0xd9822e), hex(0xa04a12)] : [hex(0xc9772c), hex(0x8e4614)];
-    const c = paint(512, 256, (u, v) => {
-      const n = fbmWrap(N1, u, v * 6, 12, 4), sp = fbmWrap(N2, u, v * 30, 60, 2);
-      let col;
-      if (kind == 'top') col = v < .06 ? hex(0xe7caa0) : v < .24 ? mix(hex(0xe9b26a), top[0], sm(.06, .24, v)) : mix(top[0], top[1], sm(.3, 1, v));
-      else col = v < .2 ? mix(top[1], top[0], sm(0, .2, v)) : v < .78 ? mix(top[0], hex(0xdc9a4e), sm(.25, .75, v)) : mix(hex(0xd99b55), hex(0xc58440), sm(.8, 1, v) * (.5 + n));
-      const k = 1 + n * .22 + (sp > .38 ? -.18 : 0);
-      return col.map(c => M.clamp(c * k, 0, 255));
-    });
-    return tex(c);
-  });
-}
-const bunNormal = () => once('bunN', () => normalFrom((u, v) => fbmWrap(N2, u, v * 8, 16, 4) * .6 + fbmWrap(N1, u, v * 40, 70, 2) * .25, 512, 256, 6));
-function displaceLathe(g, amt, freq, seed) {
-  const p = g.attributes.position, nrm = g.attributes.normal, n = seed ? N2 : N1;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), r = Math.hypot(x, z);
-    if (r < .05) continue;
-    const d = (fbm(n, Math.cos(a) * freq + 5, Math.sin(a) * freq + y * .9, 3)) * amt;
-    p.setXYZ(i, x + nrm.getX(i) * d, y + nrm.getY(i) * d, z + nrm.getZ(i) * d);
-  }
-  g.computeVertexNormals(); return g;
-}
-function burger(it, exportMode) {
-  const br = it.v == 'brioche', g = new THREE.Group(), r = rng(br ? 11 : 4), layers = [];
-  const L = (name, label, y, ...meshes) => { const l = new THREE.Group(); l.name = name; l.userData = { y0: y, label }; l.position.y = y; meshes.forEach(m => l.add(m)); g.add(l); layers.push(l); return l; };
-  const bunMat = kind => phys({ map: bunTex(kind, br), normalMap: bunNormal(), normalScale: new THREE.Vector2(.45, .45), roughness: br ? .34 : .46, clearcoat: br ? .75 : .35, clearcoatRoughness: br ? .22 : .4, sheen: .55, sheenColor: 0xffd7a0, sheenRoughness: .6 });
-  // pão de baixo
-  const bb = displaceLathe(lathe([[0, 0], [5.55, 0], [5.92, .25], [6.05, .8], [5.97, 1.4], [5.75, 1.74], [5.3, 1.82], [0, 1.82]], 128, 28), .05, 3);
-  L('bunB', br ? 'Pão brioche selado' : 'Pão selado', 0, new THREE.Mesh(bb, bunMat('bot')));
-  // carne
-  const pg = lathe([[0, 0], [5.8, 0], [6.12, .3], [6.24, 1.0], [6.12, 1.72], [5.75, 2.04], [0, 2.08]], 140, 30);
-  { const p = pg.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), rr = Math.hypot(x, z); if (rr < .01) continue; const k = 1 + .03 * fbm(N1, Math.cos(a) * 2 + 3, Math.sin(a) * 2, 3) + .015 * fbm(N2, Math.cos(a) * 9, Math.sin(a) * 9 + y, 2); p.setXYZ(i, x * k, y + (y > 1.9 || y < .1 ? fbm(N2, x * .5, z * .5, 3) * .12 : 0), z * k); } pg.computeVertexNormals(); }
-  const pt = once('patty', () => tex(paint(512, 256, (u, v) => { const n = fbmWrap(N1, u, v * 10, 30, 5), s = fbmWrap(N2, u, v * 40, 90, 2); const base = mix(hex(0x2b1309), hex(0x6a3a1c), M.clamp(.45 + n * 1.3, 0, 1)); return s > .3 ? mix(base, hex(0x9a6a40), .5) : s < -.35 ? base.map(c => c * .45) : base; })));
-  const pn = once('pattyN', () => normalFrom((u, v) => fbmWrap(N1, u, v * 10, 30, 5) + fbmWrap(N2, u, v * 40, 90, 2) * .5, 512, 256, 10));
-  const patty = new THREE.Mesh(pg, phys({ map: pt, normalMap: pn, normalScale: new THREE.Vector2(1.2, 1.2), roughness: .55, clearcoat: .35, clearcoatRoughness: .45 }));
-  const greenMat = phys({ vertexColors: true, roughness: .42, sheen: .7, sheenColor: 0xe6ffcc, sheenRoughness: .5, clearcoat: .25, side: THREE.DoubleSide });
-  const lettuce = (seed) => {
-    const rings = 20, segs = Math.round(180 * Q.seg), pos = [], col = [], idx = [], nz = noise2(seed);
-    for (let i = 0; i <= rings; i++) for (let j = 0; j < segs; j++) {
-      const t = i / rings, rr = .05 + t * 6.9, a = j / segs * Math.PI * 2, amp = sm(4.6, 6.95, rr) * .6;
-      const y = Math.sin(a * 13 + fbm(nz, Math.cos(a) * 2, Math.sin(a) * 2, 2) * 4) * amp + fbm(nz, Math.cos(a) * 4 + rr * .3, Math.sin(a) * 4, 3) * .2 - sm(5.8, 6.95, rr) * .5;
-      const rx = rr * (1 + fbm(nz, Math.cos(a) * 3, Math.sin(a) * 3, 2) * .05);
-      pos.push(Math.cos(a) * rx, y, Math.sin(a) * rx);
-      const c = mix(hex(0xd8edae), hex(0x4f9a2c), sm(3, 6.9, rr) * (.8 + .2 * Math.sin(a * 37))); col.push(c[0] / 255, c[1] / 255, c[2] / 255);
-    }
-    for (let i = 0; i < rings; i++) for (let j = 0; j < segs; j++) { const a = i * segs + j, b = i * segs + (j + 1) % segs, c = a + segs, d = b + segs; idx.push(a, c, b, b, c, d); }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    const cc = new THREE.Float32BufferAttribute(col, 3); geo.setAttribute('color', cc);
-    // cores em sRGB -> linear
-    for (let i = 0; i < cc.count; i++) { const k = new THREE.Color().setRGB(cc.getX(i), cc.getY(i), cc.getZ(i), THREE.SRGBColorSpace); cc.setXYZ(i, k.r, k.g, k.b); }
-    geo.setIndex(idx); geo.computeVertexNormals(); return new THREE.Mesh(geo, greenMat);
-  };
-  if (br) {
-    L('lettuce', 'Alface fresca', 1.88, lettuce(3));
-    L('patty', 'Blend bovino 150 g', 2.45, patty);
-    const chm = phys({ color: 0xd8700f, roughness: .16, clearcoat: 1, clearcoatRoughness: .08, sheen: .4, sheenColor: 0xffc070 });
-    const rings = 34, segs = Math.round(200 * Q.seg), pos = [], idx = [];
-    for (let i = 0; i <= rings; i++) for (let j = 0; j < segs; j++) {
-      const rr = i / rings * 7.6, a = j / segs * Math.PI * 2, len = .35 + 1.5 * Math.pow(Math.max(0, fbm(N2, Math.cos(a) * 2.2 + 9, Math.sin(a) * 2.2, 3) + .15), .9);
-      let R = rr, y = .32 - (rr / 5.9) ** 2 * .12;
-      if (rr > 5.9) { const dd = Math.min(rr - 5.9, len); R = 5.9 + .5 * sm(0, .55, dd) - .1 * sm(.8, 1.7, dd); y = .2 - dd * 1.35; }
-      pos.push(Math.cos(a) * R, y, Math.sin(a) * R);
-    }
-    for (let i = 0; i < rings; i++) for (let j = 0; j < segs; j++) { const a = i * segs + j, b = i * segs + (j + 1) % segs, c = a + segs, d = b + segs; idx.push(a, c, b, b, c, d); }
-    const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); cg.setIndex(idx); cg.computeVertexNormals();
-    chm.side = THREE.DoubleSide;
-    L('cheese', 'Molho de cheddar', 4.55, new THREE.Mesh(cg, chm));
-    const bx = once('bacon', () => tex(paint(512, 128, (u, v) => { const w = Math.sin(v * 22 + fbm(N1, u * 6, v * 3, 3) * 5); const base = w > .55 ? hex(0xe8c3a5) : w > .2 ? hex(0xb4523a) : hex(0x6e1d10); const e = Math.min(v, 1 - v); return e < .08 ? mix(hex(0x3a0e06), base, e / .08) : base.map(c => c * (1 + fbm(N2, u * 30, v * 8, 2) * .25)); })));
-    const bm = phys({ map: bx, roughness: .42, clearcoat: .55, clearcoatRoughness: .3, side: THREE.DoubleSide });
-    const strips = [];
-    for (let i = 0; i < 3; i++) { const s = new THREE.PlaneGeometry(11.6, 1.9, 90, 4), p = s.attributes.position; for (let k = 0; k < p.count; k++) { const x = p.getX(k), y = p.getY(k); p.setZ(k, Math.sin(x * 1.05 + i * 2) * .22 + fbm(N2, x * .3 + i * 5, y * .5, 2) * .15); } s.rotateX(-Math.PI / 2); s.rotateY((r() - .5) * .5); s.translate(0, i * .05, (i - 1) * 2.5); s.computeVertexNormals(); strips.push(s); }
-    L('bacon', 'Bacon crocante', 5.0, new THREE.Mesh(mergeGeometries(strips), bm));
-  } else {
-    L('patty', 'Blend bovino 150 g', 1.88, patty);
-    const ch = new THREE.PlaneGeometry(9.9, 9.9, 60, 60).rotateX(-Math.PI / 2).rotateY(Math.PI / 4), p = ch.attributes.position;
-    for (let k = 0; k < p.count; k++) { const x = p.getX(k), z = p.getZ(k), d = Math.hypot(x, z), ov = Math.max(0, d - 5.5), s = 1 - ov * .06; p.setXYZ(k, x * s, -.75 * Math.pow(ov, 1.5) - .2 * ov + fbm(N1, x * .4, z * .4, 2) * .05, z * s); }
-    ch.computeVertexNormals();
-    L('cheese', 'Queijo derretido', 4.02, new THREE.Mesh(ch, phys({ color: 0xf2a514, roughness: .3, clearcoat: .6, clearcoatRoughness: .25, sheen: .35, sheenColor: 0xffe08a, side: THREE.DoubleSide })));
-    L('lettuce', 'Alface americana', 4.18, lettuce(5));
-    const tt = once('tomato', () => tex(paint(256, 256, (u, v) => { const x = u * 2 - 1, y = v * 2 - 1, d = Math.hypot(x, y), a = Math.atan2(y, x); if (d > .93) return hex(0xb81d12); if (d > .84) return hex(0xd7301f); const lob = Math.cos(a * 4) * .5 + .5, inLoc = d > .28 && d < .72 && lob > .38; if (inLoc) { const seed = Math.sin(a * 46) * Math.sin(d * 60) > .55; return seed ? hex(0xf3d27a) : hex(0xf08a52); } return d < .26 ? hex(0xf4b394) : hex(0xe14a32); })));
-    const tm = [phys({ color: 0xc2261a, roughness: .25, clearcoat: .8, clearcoatRoughness: .1 }), phys({ map: tt, roughness: .28, clearcoat: .7, clearcoatRoughness: .12 })];
-    const tom = new THREE.Group();
-    for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + .4, m = new THREE.Mesh(new THREE.CylinderGeometry(3.05, 3.05, .48, 56), [tm[0], tm[1], tm[1]]); m.position.set(Math.cos(a) * 2.35, .24 + i * .04, Math.sin(a) * 2.35); m.rotation.set((r() - .5) * .08, r() * 3, (r() - .5) * .08); tom.add(m); }
-    L('tomato', 'Tomate', 4.72, tom);
-  }
-  // pão de cima
-  const top = displaceLathe(lathe([[0, 0], [5.7, .02], [5.98, .22], [6.05, .62], [5.75, 1.28], [4.95, 2.08], [3.75, 2.72], [2.0, 3.13], [0, 3.25]], 140, 40), .06, 2.5, 1);
-  const tb = [new THREE.Mesh(top, bunMat('top'))];
-  if (!br) {
-    const seedG = new THREE.SphereGeometry(.17, 7, 5).scale(1, .38, .55), prof = new THREE.SplineCurve([[5.98, .22], [6.05, .62], [5.75, 1.28], [4.95, 2.08], [3.75, 2.72], [2.0, 3.13], [0, 3.25]].map(p => new THREE.Vector2(...p)));
-    const cnt = Math.round(190 * (exportMode ? 1 : Math.max(.6, Q.seg))), mats = [], up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), qa = new THREE.Quaternion();
-    for (let i = 0; i < cnt; i++) {
-      const t = .34 + Math.pow(r(), .8) * .64, pt = prof.getPoint(t), tg = prof.getTangent(t), a = r() * Math.PI * 2;
-      const nrm = new THREE.Vector3(tg.y, -tg.x, 0).normalize(); if (nrm.y < 0) nrm.negate();
-      const n3 = new THREE.Vector3(nrm.x * Math.cos(a), nrm.y, nrm.x * Math.sin(a)).normalize();
-      const pos = new THREE.Vector3(Math.cos(a) * pt.x, pt.y, Math.sin(a) * pt.x).addScaledVector(n3, .03);
-      q.setFromUnitVectors(up, n3); qa.setFromAxisAngle(up, r() * Math.PI); q.multiply(qa);
-      mats.push(new THREE.Matrix4().compose(pos, q, new THREE.Vector3(1, 1, 1)));
-    }
-    const sm2 = phys({ color: 0xf3e3bd, roughness: .42, sheen: .6, sheenColor: 0xffffff, clearcoat: .3 });
-    if (exportMode) tb.push(new THREE.Mesh(mergeGeometries(mats.map(m => seedG.clone().applyMatrix4(m))), sm2));
-    else { const im = new THREE.InstancedMesh(seedG, sm2, mats.length); mats.forEach((m, i) => im.setMatrixAt(i, m)); tb.push(im); }
-  }
-  L('bunT', br ? 'Pão brioche' : 'Pão com gergelim', 5.25, ...tb);
-  g.userData.layers = layers;
-  return g;
-}
-
 // ---------- objetos de referência ----------
 function can() {
   const g = new THREE.Group();
@@ -387,6 +275,21 @@ function phone() {
   return g;
 }
 
+// hambúrguer: foto real recortada, em pé sobre a mesa (no visualizador ela sempre fica de frente para a câmera)
+function burgerPhoto(it, exportMode) {
+  const c = it.cut, g = new THREE.Group(), kx = c.w / c.bun;
+  const t = once('cut:' + c.src, () => { const tx = new THREE.Texture(); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; tx.userData.mimeType = 'image/png'; const im = new Image(); pending.push(new Promise(r => { im.onload = () => { tx.image = im; tx.needsUpdate = true; r(); }; im.onerror = r; })); im.src = c.src; return tx; });
+  const ar = c.h / c.bun, geo = new THREE.PlaneGeometry(kx, ar).translate(kx / 2 - c.cx / c.bun, ar / 2, 0);
+  const mat = exportMode
+    ? phys({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .75, roughness: 1, transparent: true, alphaTest: .4, side: THREE.DoubleSide })
+    : new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .05, side: THREE.DoubleSide, toneMapped: false });
+  const bill = new THREE.Mesh(geo, mat); bill.name = 'foto'; g.add(bill);
+  const sc = once('blob', () => { const cv2 = cv(128), x = cv2.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,.75)'); gr.addColorStop(.55, 'rgba(0,0,0,.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); const tt = new THREE.CanvasTexture(cv2); tt.userData.mimeType = 'image/png'; return tt; });
+  const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.25, .55).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: sc, transparent: true, depthWrite: false, toneMapped: false }));
+  blob.position.y = .004; blob.renderOrder = 2; g.add(blob);
+  if (!exportMode) g.userData.bill = bill;
+  return g;
+}
 export function buildFood(it, { exportMode = false } = {}) {
   let g;
   switch (it.k) {
@@ -394,10 +297,11 @@ export function buildFood(it, { exportMode = false } = {}) {
     case 'porcao': g = bowlFries(it); break;
     case 'sushi': g = shp(it) == 'round' ? sushiRound(it) : sushiBox(it); break;
     case 'marmita': g = marmita(it); break;
-    case 'burger': g = burger(it, exportMode); break;
+    case 'burger': g = burgerPhoto(it, exportMode); break;
     default: g = acai(it);
   }
   if (exportMode) g.traverse(o => { o.userData = {}; });
+  if (it.k == 'burger') return g;
   return shadowAll(g);
 }
 // prato redondo fotografado de cima, com o próprio recipiente da foto (usado na abertura)

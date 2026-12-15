@@ -33,7 +33,7 @@ export function initViewer(box, label) {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     if (!st.on || !st.vis || document.hidden) return;
     t += dt;
-    if (st.food) st.food.scale.lerp(st.tgt, Math.min(1, dt * 7));
+    if (st.food) { st.food.scale.lerp(st.tgt, Math.min(1, dt * 7)); const b = st.food.userData.bill; if (b) { const dx = cam.position.x - st.food.position.x, dz = cam.position.z - st.food.position.z, dy = cam.position.y - st.food.scale.y * .6; b.rotation.order = 'YXZ'; b.rotation.y = Math.atan2(dx, dz); b.rotation.x = -Math.atan2(dy, Math.hypot(dx, dz)) * .85; } }
     ctl.update(dt);
     cs.update(scene, [table]);
     comp.render(t); guard.tick(dt);

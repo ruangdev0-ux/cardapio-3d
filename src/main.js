@@ -10,7 +10,7 @@ let uid = 0;
 /* ---------- Desenhos 2D (modo Medidas) ---------- */
 function draw2(it) {
   if (it.k == 'acai') return acaiSvg();
-  if (it.k == 'burger') return burgerSvg(it.v);
+  if (it.k == 'burger') { const c = it.cut; return `<ellipse rx=".55" ry=".035" fill="var(--sh)"/><image href="${c.src}" x="${P(-c.cx / c.bun)}" y="-1" width="${P(c.w / c.bun)}" height="1" preserveAspectRatio="none"/>`; }
   const id = 'cp' + (++uid);
   if (shp(it) == 'round') return `<circle cx=".04" cy=".05" r="1" fill="var(--sh)"/><clipPath id="${id}"><circle r="1"/></clipPath><image href="${it.f}" x="-1" y="-1" width="2" height="2" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"/>`;
   if (it.k == 'marmita') return `<rect x="-.96" y="-.93" width="2" height="2" rx=".14" fill="var(--sh)"/><rect x="-1" y="-1" width="2" height="2" rx=".14" fill="url(#gT)"/><clipPath id="${id}"><rect x="-.88" y="-.88" width="1.76" height="1.76" rx=".1"/></clipPath><image href="${it.f}" x="-.88" y="-.88" width="1.76" height="1.76" clip-path="url(#${id})" preserveAspectRatio="none"/>`;
@@ -22,15 +22,6 @@ function acaiSvg() {
   for (let i = 0; i < 20; i++) s += `<circle cx="${P(-.36 + r() * .72)}" cy="${P(-.97 + r() * .09)}" r=".022" fill="#b98546"/>`;
   s += [[-.25, -.93, '#3f4f8f'], [.02, -.99, '#d42a3d'], [.26, -.92, '#3f4f8f'], [-.1, -.95, '#2a1a2e'], [.15, -.93, '#d42a3d']].map(([x, y, c]) => `<ellipse cx="${x}" cy="${y}" rx=".06" ry=".045" fill="${c}"/>`).join('');
   return s + '<path d="M-.5 -1L.5 -1L.36 0L-.36 0Z" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.75)" stroke-width="1.4" vector-effect="non-scaling-stroke"/><rect x="-.52" y="-1.015" width="1.04" height=".03" rx=".01" fill="rgba(255,255,255,.85)"/>';
-}
-function burgerSvg(v) {
-  const br = v == 'brioche', b1 = br ? '#c97a2a' : '#b8682a', b2 = br ? '#b06a24' : '#9e5a20', wave = y => `M-.53 ${y}Q-.44 ${P(y - .07)} -.35 ${y}T-.17 ${y}T.01 ${y}T.19 ${y}T.37 ${y}T.53 ${y}L.5 ${P(y - .06)}H-.5Z`;
-  let s = `<ellipse rx=".54" ry=".035" fill="var(--sh)"/><rect x="-.47" y="-.2" width=".94" height=".2" rx=".07" fill="${b2}"/>`;
-  if (br) s += `<path d="${wave(-.19)}" fill="#5aa335"/><rect x="-.5" y="-.47" width="1" height=".23" rx=".08" fill="#3b1c0e"/><rect x="-.5" y="-.53" width="1" height=".07" rx=".03" fill="#d8700f"/><path d="M-.36 -.47h.1l-.05 .09zM.06 -.47h.12l-.06 .12zM.32 -.47h.1l-.05 .07z" fill="#d8700f"/><rect x="-.48" y="-.575" width=".96" height=".05" rx=".02" fill="#7a2a18"/>`;
-  else s += `<rect x="-.5" y="-.42" width="1" height=".22" rx=".08" fill="#3b1c0e"/><rect x="-.5" y="-.465" width="1" height=".05" fill="#f2a514"/><path d="M-.3 -.42h.1l-.05 .06zM.28 -.42h.13l-.06 .08z" fill="#f2a514"/><path d="${wave(-.46)}" fill="#5aa335"/><rect x="-.45" y="-.58" width=".9" height=".06" rx=".03" fill="#c2261a"/>`;
-  s += `<path d="M-.5 -.56Q-.52 -1 0 -1Q.52 -1 .5 -.56Z" fill="${b1}"/>`;
-  if (!br) s += [[-.3, -.75], [-.15, -.86], [0, -.92], [.16, -.85], [.3, -.74], [-.05, -.72], [.12, -.68], [-.22, -.64], [.36, -.63], [-.38, -.66]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx=".028" ry=".014" fill="#f3e3bd"/>`).join('');
-  return s;
 }
 function fork(f) { return `<path d="M-.32 -1.9L-.78 8.7Q0 9.7 .78 8.7L.32 -1.9Z" fill="${f}"/><rect x="-.32" y="-4" width=".64" height="2.3" fill="${f}"/><path d="M-1.3 -6Q-1.3 -4.1 -.32 -3.8L.32 -3.8Q1.3 -4.1 1.3 -6Z" fill="${f}"/>${[0, 1, 2, 3].map(i => `<rect x="${P(-1.26 + i * .7)}" y="-9.5" width=".42" height="3.8" rx=".2" fill="${f}"/>`).join('')}`; }
 function phone(sh) { return (sh ? '<rect x="-3.2" y="-7.15" width="7" height="15" rx="1.1" fill="var(--sh)"/>' : '') + '<rect x="-3.5" y="-7.5" width="7" height="15" rx="1.1" fill="#0b0b0d" stroke="#3a3a40" stroke-width=".12"/><rect x="-3.15" y="-7.15" width="6.3" height="14.3" rx=".8" fill="url(#gS)"/><rect x="-.9" y="-6.75" width="1.8" height=".5" rx=".25" fill="#0b0b0d"/>'; }
